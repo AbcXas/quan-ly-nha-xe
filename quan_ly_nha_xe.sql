@@ -1,0 +1,333 @@
+gemini -m gemini-4-hydrogen-- ============================================================
+-- DATABASE: quan_ly_nha_xe
+-- Do an: Ung dung Desktop Quan ly Nha xe
+-- Nen tang: MySQL 8.0 (khuyen nghi 8.0.16 tro len de CHECK duoc enforce)
+-- Nguon thiet ke: NguyenAnhDuc (1).docx, muc 2.3 - 2.7
+--
+-- CANH BAO:
+-- Lenh DROP DATABASE ben duoi se XOA TOAN BO database
+-- quan_ly_nha_xe hien co, bao gom tat ca du lieu trong do.
+-- Chi chay khi ban chac chan muon tao lai database tu dau.
+--
+-- Script tao 16 bang, khong chen du lieu mau.
+-- ============================================================
+
+SET NAMES utf8mb4;
+
+DROP DATABASE IF EXISTS quan_ly_nha_xe;
+
+CREATE DATABASE quan_ly_nha_xe
+    CHARACTER SET utf8mb4
+    COLLATE utf8mb4_unicode_ci;
+
+USE quan_ly_nha_xe;
+
+-- 1. NHAN_VIEN
+CREATE TABLE NHAN_VIEN (
+    MaNhanVien INT NOT NULL AUTO_INCREMENT,
+    HoTen VARCHAR(100) NOT NULL,
+    SoDienThoai VARCHAR(15) NULL,
+    DiaChi VARCHAR(255) NULL,
+    NgayVaoLam DATE NULL,
+    ChucVu VARCHAR(50) NOT NULL,
+    TrangThai TINYINT(1) NOT NULL DEFAULT 1,
+    PRIMARY KEY (MaNhanVien),
+    UNIQUE KEY UQ_NHAN_VIEN_SoDienThoai (SoDienThoai)
+) ENGINE=InnoDB;
+
+-- 2. TAI_KHOAN
+CREATE TABLE TAI_KHOAN (
+    TenDangNhap VARCHAR(50) NOT NULL,
+    MaNhanVien INT NOT NULL,
+    MatKhau VARCHAR(255) NOT NULL,
+    VaiTro VARCHAR(20) NOT NULL,
+    TrangThai TINYINT(1) NOT NULL,
+    SoLanDangNhapSai INT NOT NULL DEFAULT 0,
+    PRIMARY KEY (TenDangNhap),
+    UNIQUE KEY UQ_TAI_KHOAN_MaNhanVien (MaNhanVien),
+    CONSTRAINT FK_TAI_KHOAN_NHAN_VIEN
+        FOREIGN KEY (MaNhanVien) REFERENCES NHAN_VIEN (MaNhanVien)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    CONSTRAINT CK_TAI_KHOAN_VaiTro
+        CHECK (VaiTro IN ('ADMIN', 'STAFF')),
+    CONSTRAINT CK_TAI_KHOAN_SoLanSai
+        CHECK (SoLanDangNhapSai >= 0)
+) ENGINE=InnoDB;
+
+-- 3. NHAT_KY_HE_THONG
+CREATE TABLE NHAT_KY_HE_THONG (
+    MaNhatKy BIGINT NOT NULL AUTO_INCREMENT,
+    TenDangNhap VARCHAR(50) NULL,
+    HanhDong VARCHAR(50) NOT NULL,
+    DoiTuong VARCHAR(50) NULL,
+    MaDoiTuong VARCHAR(50) NULL,
+    ThoiDiem DATETIME NOT NULL,
+    NoiDung TEXT NULL,
+    PRIMARY KEY (MaNhatKy),
+    KEY IX_NHAT_KY_TenDangNhap (TenDangNhap),
+    CONSTRAINT FK_NHAT_KY_TAI_KHOAN
+        FOREIGN KEY (TenDangNhap) REFERENCES TAI_KHOAN (TenDangNhap)
+        ON UPDATE CASCADE ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+-- 4. LOAI_XE
+CREATE TABLE LOAI_XE (
+    MaLoaiXe INT NOT NULL AUTO_INCREMENT,
+    TenLoaiXe VARCHAR(50) NOT NULL,
+    SoGhe INT NOT NULL,
+    SoTang INT NOT NULL,
+    SoHang INT NOT NULL,
+    SoDay INT NOT NULL,
+    TrangThai TINYINT(1) NOT NULL DEFAULT 1,
+    PRIMARY KEY (MaLoaiXe),
+    UNIQUE KEY UQ_LOAI_XE_TenLoaiXe (TenLoaiXe),
+    CONSTRAINT CK_LOAI_XE_SoGhe CHECK (SoGhe > 0),
+    CONSTRAINT CK_LOAI_XE_SoTang CHECK (SoTang > 0),
+    CONSTRAINT CK_LOAI_XE_SoHang CHECK (SoHang > 0),
+    CONSTRAINT CK_LOAI_XE_SoDay CHECK (SoDay > 0)
+) ENGINE=InnoDB;
+
+-- 5. GHE_XE
+CREATE TABLE GHE_XE (
+    MaGhe INT NOT NULL AUTO_INCREMENT,
+    MaLoaiXe INT NOT NULL,
+    ViTriGhe VARCHAR(10) NOT NULL,
+    Tang INT NOT NULL,
+    Hang INT NOT NULL,
+    Day INT NOT NULL,
+    TrangThaiSuDung TINYINT(1) NOT NULL DEFAULT 1,
+    PRIMARY KEY (MaGhe),
+    KEY IX_GHE_XE_MaLoaiXe (MaLoaiXe),
+    CONSTRAINT FK_GHE_XE_LOAI_XE
+        FOREIGN KEY (MaLoaiXe) REFERENCES LOAI_XE (MaLoaiXe)
+        ON UPDATE CASCADE ON DELETE RESTRICT
+) ENGINE=InnoDB;
+
+-- 6. XE
+CREATE TABLE XE (
+    BienSoXe VARCHAR(15) NOT NULL,
+    MaLoaiXe INT NOT NULL,
+    HangXe VARCHAR(50) NULL,
+    NamSanXuat YEAR NULL,
+    TrangThai VARCHAR(30) NOT NULL,
+    PRIMARY KEY (BienSoXe),
+    KEY IX_XE_MaLoaiXe (MaLoaiXe),
+    CONSTRAINT FK_XE_LOAI_XE
+        FOREIGN KEY (MaLoaiXe) REFERENCES LOAI_XE (MaLoaiXe)
+        ON UPDATE CASCADE ON DELETE RESTRICT
+) ENGINE=InnoDB;
+
+-- 7. TAI_XE
+CREATE TABLE TAI_XE (
+    MaTaiXe INT NOT NULL AUTO_INCREMENT,
+    HoTen VARCHAR(100) NOT NULL,
+    SoCCCD VARCHAR(12) NOT NULL,
+    HangBangLai VARCHAR(10) NOT NULL,
+    SoDienThoai VARCHAR(15) NOT NULL,
+    NgayHetHanBangLai DATE NOT NULL,
+    TrangThai VARCHAR(20) NOT NULL,
+    PRIMARY KEY (MaTaiXe),
+    UNIQUE KEY UQ_TAI_XE_SoCCCD (SoCCCD)
+) ENGINE=InnoDB;
+
+-- 8. PHU_XE
+CREATE TABLE PHU_XE (
+    MaPhuXe INT NOT NULL AUTO_INCREMENT,
+    HoTen VARCHAR(100) NOT NULL,
+    SoCCCD VARCHAR(12) NOT NULL,
+    SoDienThoai VARCHAR(15) NOT NULL,
+    TrangThai VARCHAR(20) NOT NULL,
+    PRIMARY KEY (MaPhuXe),
+    UNIQUE KEY UQ_PHU_XE_SoCCCD (SoCCCD)
+) ENGINE=InnoDB;
+
+-- 9. TUYEN_DUONG
+CREATE TABLE TUYEN_DUONG (
+    MaTuyen INT NOT NULL AUTO_INCREMENT,
+    DiemDi VARCHAR(100) NOT NULL,
+    DiemDen VARCHAR(100) NOT NULL,
+    QuangDuong DECIMAL(8,2) NULL,
+    ThoiGianDuKien INT NOT NULL,
+    GiaVeNiemYet DECIMAL(18,2) NOT NULL,
+    TrangThai VARCHAR(20) NOT NULL,
+    PRIMARY KEY (MaTuyen),
+    CONSTRAINT CK_TUYEN_DUONG_Diem
+        CHECK (DiemDi <> DiemDen),
+    CONSTRAINT CK_TUYEN_DUONG_QuangDuong
+        CHECK (QuangDuong IS NULL OR QuangDuong >= 0),
+    CONSTRAINT CK_TUYEN_DUONG_ThoiGian
+        CHECK (ThoiGianDuKien >= 0),
+    CONSTRAINT CK_TUYEN_DUONG_GiaVe
+        CHECK (GiaVeNiemYet >= 0)
+) ENGINE=InnoDB;
+
+-- 10. DIEM_DON_TRA
+CREATE TABLE DIEM_DON_TRA (
+    MaDiem INT NOT NULL AUTO_INCREMENT,
+    MaTuyen INT NOT NULL,
+    TenDiem VARCHAR(150) NOT NULL,
+    DiaChi VARCHAR(255) NULL,
+    ThuTu INT NOT NULL,
+    LoaiDiem VARCHAR(10) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
+    TrangThai TINYINT(1) NOT NULL DEFAULT 1,
+    PRIMARY KEY (MaDiem),
+    KEY IX_DIEM_DON_TRA_MaTuyen (MaTuyen),
+    CONSTRAINT FK_DIEM_DON_TRA_TUYEN
+        FOREIGN KEY (MaTuyen) REFERENCES TUYEN_DUONG (MaTuyen)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    CONSTRAINT CK_DIEM_DON_TRA_ThuTu
+        CHECK (ThuTu >= 0),
+    CONSTRAINT CK_DIEM_DON_TRA_Loai
+        CHECK (LoaiDiem IN ('ĐÓN', 'TRẢ', 'CẢ HAI'))
+) ENGINE=InnoDB;
+
+-- 11. CHUYEN_XE
+CREATE TABLE CHUYEN_XE (
+    MaChuyenXe INT NOT NULL AUTO_INCREMENT,
+    MaTuyen INT NOT NULL,
+    BienSoXe VARCHAR(15) NOT NULL,
+    MaTaiXe INT NOT NULL,
+    MaPhuXe INT NULL,
+    ThoiGianXuatBen DATETIME NOT NULL,
+    ThoiGianDuKienDen DATETIME NOT NULL,
+    GiaVeThucTe DECIMAL(18,2) NOT NULL,
+    TrangThai VARCHAR(20) NOT NULL,
+    PRIMARY KEY (MaChuyenXe),
+    KEY IX_CHUYEN_XE_MaTuyen (MaTuyen),
+    KEY IX_CHUYEN_XE_BienSoXe (BienSoXe),
+    KEY IX_CHUYEN_XE_MaTaiXe (MaTaiXe),
+    KEY IX_CHUYEN_XE_MaPhuXe (MaPhuXe),
+    CONSTRAINT FK_CHUYEN_XE_TUYEN
+        FOREIGN KEY (MaTuyen) REFERENCES TUYEN_DUONG (MaTuyen)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    CONSTRAINT FK_CHUYEN_XE_XE
+        FOREIGN KEY (BienSoXe) REFERENCES XE (BienSoXe)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    CONSTRAINT FK_CHUYEN_XE_TAI_XE
+        FOREIGN KEY (MaTaiXe) REFERENCES TAI_XE (MaTaiXe)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    CONSTRAINT FK_CHUYEN_XE_PHU_XE
+        FOREIGN KEY (MaPhuXe) REFERENCES PHU_XE (MaPhuXe)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    CONSTRAINT CK_CHUYEN_XE_GiaVe
+        CHECK (GiaVeThucTe >= 0)
+) ENGINE=InnoDB;
+
+-- 12. GHE_CHUYEN_XE
+CREATE TABLE GHE_CHUYEN_XE (
+    MaGheChuyen BIGINT NOT NULL AUTO_INCREMENT,
+    MaChuyenXe INT NOT NULL,
+    MaGhe INT NOT NULL,
+    TrangThaiGhe VARCHAR(20) NOT NULL,
+    ThoiDiemHetHanGiu DATETIME NULL,
+    PRIMARY KEY (MaGheChuyen),
+    UNIQUE KEY UQ_GHE_CHUYEN_XE_Chuyen_Ghe (MaChuyenXe, MaGhe),
+    KEY IX_GHE_CHUYEN_XE_MaGhe (MaGhe),
+    CONSTRAINT FK_GHE_CHUYEN_XE_CHUYEN
+        FOREIGN KEY (MaChuyenXe) REFERENCES CHUYEN_XE (MaChuyenXe)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    CONSTRAINT FK_GHE_CHUYEN_XE_GHE
+        FOREIGN KEY (MaGhe) REFERENCES GHE_XE (MaGhe)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    CONSTRAINT CK_GHE_CHUYEN_XE_TrangThai
+        CHECK (TrangThaiGhe IN ('TRONG', 'DANG_GIU', 'DA_BAN'))
+) ENGINE=InnoDB;
+
+-- 13. KHACH_HANG
+CREATE TABLE KHACH_HANG (
+    MaKhachHang INT NOT NULL AUTO_INCREMENT,
+    HoTen VARCHAR(100) NOT NULL,
+    SoDienThoai VARCHAR(15) NOT NULL,
+    Email VARCHAR(100) NULL,
+    DiaChi VARCHAR(255) NULL,
+    PRIMARY KEY (MaKhachHang)
+) ENGINE=InnoDB;
+
+-- 14. VE_XE
+-- MaGheHieuLuc chi co gia tri khi TrangThaiVe = 'Đã bán'.
+-- UNIQUE cho phep nhieu NULL: ve da doi/da huy van duoc luu lich su.
+CREATE TABLE VE_XE (
+    MaVe INT NOT NULL AUTO_INCREMENT,
+    MaGheChuyen BIGINT NOT NULL,
+    MaKhachHang INT NOT NULL,
+    TenDangNhap VARCHAR(50) NOT NULL,
+    MaDiemDon INT NULL,
+    MaDiemTra INT NULL,
+    GiaVe DECIMAL(18,2) NOT NULL,
+    ThoiDiemDat DATETIME NOT NULL,
+    TrangThaiVe VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
+    MaGheHieuLuc BIGINT
+        GENERATED ALWAYS AS (
+            IF(TrangThaiVe = 'Đã bán', MaGheChuyen, NULL)
+        ) STORED,
+    PRIMARY KEY (MaVe),
+    UNIQUE KEY UQ_VE_XE_MaGheHieuLuc (MaGheHieuLuc),
+    KEY IX_VE_XE_MaGheChuyen (MaGheChuyen),
+    KEY IX_VE_XE_MaKhachHang (MaKhachHang),
+    KEY IX_VE_XE_TenDangNhap (TenDangNhap),
+    KEY IX_VE_XE_MaDiemDon (MaDiemDon),
+    KEY IX_VE_XE_MaDiemTra (MaDiemTra),
+    CONSTRAINT FK_VE_XE_GHE_CHUYEN
+        FOREIGN KEY (MaGheChuyen) REFERENCES GHE_CHUYEN_XE (MaGheChuyen)
+        ON UPDATE RESTRICT ON DELETE RESTRICT,
+    CONSTRAINT FK_VE_XE_KHACH_HANG
+        FOREIGN KEY (MaKhachHang) REFERENCES KHACH_HANG (MaKhachHang)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    CONSTRAINT FK_VE_XE_TAI_KHOAN
+        FOREIGN KEY (TenDangNhap) REFERENCES TAI_KHOAN (TenDangNhap)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    CONSTRAINT FK_VE_XE_DIEM_DON
+        FOREIGN KEY (MaDiemDon) REFERENCES DIEM_DON_TRA (MaDiem)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    CONSTRAINT FK_VE_XE_DIEM_TRA
+        FOREIGN KEY (MaDiemTra) REFERENCES DIEM_DON_TRA (MaDiem)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    CONSTRAINT CK_VE_XE_GiaVe
+        CHECK (GiaVe >= 0),
+    CONSTRAINT CK_VE_XE_TrangThai
+        CHECK (TrangThaiVe IN ('Đã bán', 'Đã đổi', 'Đã hủy'))
+) ENGINE=InnoDB;
+
+-- 15. THANH_TOAN
+CREATE TABLE THANH_TOAN (
+    MaThanhToan BIGINT NOT NULL AUTO_INCREMENT,
+    MaVe INT NOT NULL,
+    SoTien DECIMAL(18,2) NOT NULL,
+    LoaiGiaoDich VARCHAR(20) NOT NULL,
+    PhuongThuc VARCHAR(30) NULL,
+    TrangThai VARCHAR(20) NOT NULL,
+    ThoiDiem DATETIME NOT NULL,
+    PRIMARY KEY (MaThanhToan),
+    KEY IX_THANH_TOAN_MaVe (MaVe),
+    CONSTRAINT FK_THANH_TOAN_VE_XE
+        FOREIGN KEY (MaVe) REFERENCES VE_XE (MaVe)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    CONSTRAINT CK_THANH_TOAN_SoTien
+        CHECK (SoTien >= 0),
+    CONSTRAINT CK_THANH_TOAN_Loai
+        CHECK (LoaiGiaoDich IN ('Thu tiền', 'Hoàn tiền'))
+) ENGINE=InnoDB;
+
+-- 16. LICH_SU_VE
+CREATE TABLE LICH_SU_VE (
+    MaLichSu BIGINT NOT NULL AUTO_INCREMENT,
+    MaVe INT NOT NULL,
+    TenDangNhap VARCHAR(50) NOT NULL,
+    LoaiThaoTac VARCHAR(20) NOT NULL,
+    ThoiDiem DATETIME NOT NULL,
+    LyDo VARCHAR(255) NULL,
+    ThongTinCu TEXT NULL,
+    ThongTinMoi TEXT NULL,
+    PRIMARY KEY (MaLichSu),
+    KEY IX_LICH_SU_VE_MaVe (MaVe),
+    KEY IX_LICH_SU_VE_TenDangNhap (TenDangNhap),
+    CONSTRAINT FK_LICH_SU_VE_VE_XE
+        FOREIGN KEY (MaVe) REFERENCES VE_XE (MaVe)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    CONSTRAINT FK_LICH_SU_VE_TAI_KHOAN
+        FOREIGN KEY (TenDangNhap) REFERENCES TAI_KHOAN (TenDangNhap)
+        ON UPDATE CASCADE ON DELETE RESTRICT
+) ENGINE=InnoDB;
+
+-- Kiem tra nhanh sau khi chay:
+SHOW TABLES;
